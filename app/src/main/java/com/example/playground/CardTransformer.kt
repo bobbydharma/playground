@@ -15,7 +15,7 @@ class CardStackTransformer(
         private const val DEFAULT_SCALE = 1f
         private const val ALPHA_FACTOR = 0.25f
         private const val DEFAULT_ALPHA = 1f
-        private const val PREVIOUS_VISIBLE_OFFSET = 0.12f // seberapa banyak kartu sebelumnya terlihat
+        private const val PREVIOUS_VISIBLE_OFFSET = 0.06f // seberapa banyak kartu sebelumnya terlihat
     }
 
     override fun transformPage(page: View, position: Float) {
@@ -24,50 +24,33 @@ class CardStackTransformer(
             val alphaFactor = -ALPHA_FACTOR * position + DEFAULT_ALPHA
 
             when {
-                // ✅ Kartu aktif (0) dan kartu sebelumnya (-1) — sejajar tanpa overlap
                 position in -1f..0f -> {
-                    // Posisikan agar keduanya sejajar di layer depan
-                    translationZ = 1f
-
-                    // Geser sedikit jika kartu sebelumnya (-1)
                     translationX = width * PREVIOUS_VISIBLE_OFFSET * position
-
-                    // Jangan ubah skala agar tetap sejajar dan tidak intersect
                     scaleX = DEFAULT_SCALE
                     scaleY = DEFAULT_SCALE
-
-                    // Sedikit transparan untuk efek transisi halus
-                    alpha = 1f + (position * 0.2f)
+                    alpha = 1f
                 }
 
-                // ✅ Kartu di kanan (stack belakang)
                 position in 0f..(offscreenPageLimit - 1).toFloat() -> {
-                    translationZ = -abs(position) // biar bertumpuk di belakang
                     scaleX = scaleFactor
                     scaleY = scaleFactor
                     translationX = -(width / DEFAULT_TRANSLATION_FACTOR) * position
                     alpha = alphaFactor
+
                 }
 
-                // ✅ Kartu jauh di kiri (hilang tapi masih sejajar di belakang layar)
-                position <= -1f -> {
-                    translationX = -width * PREVIOUS_VISIBLE_OFFSET
-                    scaleX = DEFAULT_SCALE
-                    scaleY = DEFAULT_SCALE
-                    translationZ = 0f
+                position < -1 -> {
+                    translationX = width * PREVIOUS_VISIBLE_OFFSET * position
                     alpha = 1f
-                }
-
-                // Default (tidak terlihat)
-                else -> {
-                    translationX = 0f
-                    scaleX = DEFAULT_SCALE
-                    scaleY = DEFAULT_SCALE
-                    alpha = DEFAULT_ALPHA
                 }
             }
 
-            // Tambahan: biar tidak ada flicker saat cepat diswipe
+            translationZ = when {
+                position < 0f -> 2f + position // kartu yang diswipe tetap sedikit di depan
+                position == 0f -> 1f          // kartu aktif tetap paling depan
+                else -> -position             // kartu di kanan tetap bertumpuk ke belakang
+            }
+
             ViewCompat.setElevation(this, 10f - abs(position))
         }
     }
